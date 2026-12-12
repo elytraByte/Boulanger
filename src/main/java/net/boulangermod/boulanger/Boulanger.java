@@ -14,6 +14,7 @@ import net.boulangermod.boulanger.recipe.ModRecipeTypes;
 import net.boulangermod.boulanger.screen.MilligramScaleScreen;
 import net.boulangermod.boulanger.screen.ModMenuTypes;
 import net.boulangermod.boulanger.screen.ScaleBlockScreen;
+import net.boulangermod.boulanger.screen.SugarRefineryScreen;
 import net.boulangermod.boulanger.worldgen.tree.ModTrunkPlacers;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
@@ -26,6 +27,8 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.boulangermod.boulanger.client.SugarRefineryRenderer;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
@@ -115,6 +118,21 @@ public class Boulanger {
             event.register(
                     ModMenuTypes.MILLIGRAM_SCALE_MENU.get(),
                     MilligramScaleScreen::new
+            );
+
+            event.register(
+                    ModMenuTypes.SUGAR_REFINERY_MENU.get(),
+                    SugarRefineryScreen::new
+            );
+        }
+
+        @SubscribeEvent
+        public static void registerRenderers(
+                net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event
+        ) {
+            event.registerBlockEntityRenderer(
+                    ModBlockEntities.SUGAR_REFINERY_BE.get(),
+                    SugarRefineryRenderer::new
             );
         }
     }

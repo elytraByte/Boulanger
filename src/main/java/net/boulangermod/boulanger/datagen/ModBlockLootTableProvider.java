@@ -143,6 +143,7 @@ public class ModBlockLootTableProvider extends BlockLootSubProvider {
         */
 
         dropSelf(ModBlocks.SCALE.get());
+        dropSelf(ModBlocks.SUGAR_REFINERY.get());
     }
 
     @Override

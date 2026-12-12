@@ -245,6 +245,72 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 scalePlaceholder
         );
 
+        // ─── SUGAR REFINERY ───────────────────────────────
+        // Vanilla brewing stand geometry with custom textures.
+
+        var baseTexture = mcLoc("block/polished_deepslate");
+        var standTexture = modLoc("block/sugar_refinery");
+
+// Solid geometry: three bases + center pole
+        ModelFile core = models()
+                .withExistingParent(
+                        "sugar_refinery_core",
+                        mcLoc("block/brewing_stand")
+                )
+                .texture("base", baseTexture)
+                .texture("stand", standTexture)
+                .texture("particle", baseTexture)
+                .renderType("cutout");
+
+// Three transparent arm planes
+        ModelFile arm0 = models()
+                .withExistingParent(
+                        "sugar_refinery_empty0",
+                        mcLoc("block/brewing_stand_empty0")
+                )
+                .texture("stand", standTexture)
+                .texture("particle", standTexture)
+                .renderType("cutout");
+
+        ModelFile arm1 = models()
+                .withExistingParent(
+                        "sugar_refinery_empty1",
+                        mcLoc("block/brewing_stand_empty1")
+                )
+                .texture("stand", standTexture)
+                .texture("particle", standTexture)
+                .renderType("cutout");
+
+        ModelFile arm2 = models()
+                .withExistingParent(
+                        "sugar_refinery_empty2",
+                        mcLoc("block/brewing_stand_empty2")
+                )
+                .texture("stand", standTexture)
+                .texture("particle", standTexture)
+                .renderType("cutout");
+
+// Assemble multipart model
+        getMultipartBuilder(ModBlocks.SUGAR_REFINERY.get())
+                .part().modelFile(core).addModel().end()
+                .part().modelFile(arm0).addModel().end()
+                .part().modelFile(arm1).addModel().end()
+                .part().modelFile(arm2).addModel().end();
+
+        // Sugar Refinery inventory item model
+        simpleBlockItem(
+                ModBlocks.SUGAR_REFINERY.get(),
+                models()
+                        .withExistingParent(
+                                "sugar_refinery_item",
+                                mcLoc("item/generated")
+                        )
+                        .texture(
+                                "layer0",
+                                modLoc("item/sugar_refinery")
+                        )
+        );
+
 //pneumatic ducting deprecated for the time being
 //        // ─── PNEUMATICS ──────────────────────────────────────────────────────
 //        pneumaticDuct(ModBlocks.PNEUMATIC_DUCT.get());

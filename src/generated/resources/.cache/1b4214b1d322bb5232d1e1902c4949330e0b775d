@@ -1,4 +1,4 @@
-// 1.21	2026-07-26T20:34:51.6422099	Block States: boulanger
+// 1.21	2026-12-10T15:14:18.457519142	Block States: boulanger
 81256542e670eb5b462e280e84083ed07fc9b8e2 assets/boulanger/blockstates/kaolinite_clay.json
 0d0d1efa14a1c111dd116e13bddcecb40c55b27d assets/boulanger/blockstates/pine_button.json
 b48d1a947d1d7963f809e838493c14d73ff5606b assets/boulanger/blockstates/pine_door.json
@@ -16,6 +16,7 @@ a6219bbaca6f5f6f723127c04caea6ed76b511a5 assets/boulanger/blockstates/pine_wood.
 cc3553f7346d5eab0155794248761c979c0fe919 assets/boulanger/blockstates/scale.json
 9bc7cdcc2599484e0fe9bf911f95e9ffc0b4aae3 assets/boulanger/blockstates/stripped_pine_log.json
 ec4d1e59bfd5c9dea1fee39558a54451da0f4a68 assets/boulanger/blockstates/stripped_pine_wood.json
+e69b8ead17d06ec8f4a17c369cd9defd9a48b751 assets/boulanger/blockstates/sugar_refinery.json
 ab21df3255754b32cb06621305ce80a7df4c62a1 assets/boulanger/blockstates/wheat_bushel_block.json
 f9477b59a374678903d718e1c7393f52e85b2885 assets/boulanger/blockstates/wild_wheat.json
 53e9a85371821e639d0a94878757de3417dc8213 assets/boulanger/models/block/kaolinite_clay.json
@@ -59,6 +60,10 @@ a7a1c26a7c6b0979efcf548430b04d9fca654080 assets/boulanger/models/block/scale.jso
 8ba185001892b15ccbaba4b2b1ab924896a7c27c assets/boulanger/models/block/stripped_pine_log_horizontal.json
 ff48d48814b11cbca59563889aea5d3967d82b32 assets/boulanger/models/block/stripped_pine_wood.json
 1b7a3e8452aea95c63a1e0530e610d8cb2879e31 assets/boulanger/models/block/stripped_pine_wood_horizontal.json
+3d3ca5c7de786fc6ded6e97e4b43da232c2e88fe assets/boulanger/models/block/sugar_refinery_core.json
+45ea46a4cb63b196a5379f914b0540c6a5b1fde8 assets/boulanger/models/block/sugar_refinery_empty0.json
+2f3a7dd0580466826a7a1d9c5113c99c2881df27 assets/boulanger/models/block/sugar_refinery_empty1.json
+e5b776a12a00fcb87e177ef559c103602dd1dfae assets/boulanger/models/block/sugar_refinery_empty2.json
 9f9427544dced03df9b861553b1521630f95c5ca assets/boulanger/models/block/wheat_bushel_block_stage0.json
 cc510383eebf135e2616ca0a5140bad188b583f7 assets/boulanger/models/block/wheat_bushel_block_stage1.json
 76e9f9effe2a634e616fd9b7fd0f77b10b92e236 assets/boulanger/models/block/wheat_bushel_block_stage2.json

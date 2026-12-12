@@ -35,6 +35,14 @@ public final class ModMenuTypes {
                     MilligramScaleMenu::new
             );
 
+    public static final DeferredHolder<
+            MenuType<?>,
+            MenuType<SugarRefineryMenu>
+            > SUGAR_REFINERY_MENU =
+            registerMenuType(
+                    "sugar_refinery_menu",
+                    SugarRefineryMenu::new);
+
     private ModMenuTypes() {
     }
 

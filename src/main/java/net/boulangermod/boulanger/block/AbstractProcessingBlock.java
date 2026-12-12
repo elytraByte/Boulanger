@@ -4,7 +4,9 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -24,17 +26,53 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.function.BiFunction;
+
 public abstract class AbstractProcessingBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 
+    private final @Nullable BiFunction<BlockPos, BlockState,
+                ? extends BlockEntity> blockEntityFactory;
+
+    /**
+     * Constructor for subclasses that implement newBlockEntity().
+     */
     protected AbstractProcessingBlock(Properties properties) {
-        super(properties);
-        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
+        this(properties, null);
     }
 
-    // ——— required by BaseEntityBlock ———
+    /**
+     * Constructor for subclasses that provide a block entity factory.
+     */
+    protected AbstractProcessingBlock(
+            Properties properties,
+            @Nullable BiFunction<BlockPos, BlockState,
+                    ? extends BlockEntity> factory
+    ) {
+        super(properties);
+        this.blockEntityFactory = factory;
+
+        this.registerDefaultState(
+                this.stateDefinition.any()
+                        .setValue(FACING, Direction.NORTH)
+        );
+    }
+
     @Override
-    public abstract @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state);
+    public @Nullable BlockEntity newBlockEntity(
+            BlockPos pos,
+            BlockState state
+    ) {
+        if (blockEntityFactory == null) {
+            throw new IllegalStateException(
+                    getClass().getSimpleName()
+                            + " must override newBlockEntity() "
+                            + "or provide a block entity factory"
+            );
+        }
+
+        return blockEntityFactory.apply(pos, state);
+    }
 
     @Override
     protected abstract MapCodec<? extends BaseEntityBlock> codec();
@@ -133,6 +171,27 @@ public abstract class AbstractProcessingBlock extends BaseEntityBlock {
             }
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide());
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(
+            BlockState state,
+            Level level,
+            BlockPos pos,
+            Player player,
+            BlockHitResult hit
+    ) {
+        BlockEntity be = level.getBlockEntity(pos);
+
+        if (!(be instanceof MenuProvider provider)) {
+            return InteractionResult.PASS;
+        }
+
+        if (!level.isClientSide()) {
+            player.openMenu(provider, pos);
+        }
+
+        return InteractionResult.sidedSuccess(level.isClientSide());
     }
 
     @Override

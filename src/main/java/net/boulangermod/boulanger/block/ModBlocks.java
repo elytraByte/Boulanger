@@ -140,6 +140,15 @@ public class ModBlocks {
                     )
             );
 
+
+    public static final DeferredBlock<SugarRefineryBlock> SUGAR_REFINERY = registerBlock(
+            "sugar_refinery",
+            () -> new SugarRefineryBlock(BlockBehaviour.Properties.of()
+                    .strength(0.5F)
+                    .noOcclusion()                 // <-- important: don’t cull neighbors
+            )
+    );
+
 //pneumatic ducting deprecated for the time being
 //    public static final DeferredBlock<Block> PNEUMATIC_DUCT =
 //            registerBlock("pneumatic_duct",

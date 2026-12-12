@@ -1,4 +1,4 @@
-// 1.21	2026-07-26T20:34:51.6442105	Loot Tables
+// 1.21	2026-12-10T15:14:18.459150123	Loot Tables
 edda6d61e6650b1e5b37f040fb142ddaff8e2e5e data/boulanger/loot_table/blocks/kaolinite_clay.json
 5ea813e523479f2f32b18441976bfb759205986f data/boulanger/loot_table/blocks/pine_button.json
 92f1fb3927ad46d07116cb11ee021a2fc7d453fb data/boulanger/loot_table/blocks/pine_door.json
@@ -16,6 +16,7 @@ babaec7711299f2fa7f0eb9d9f3605882b22185e data/boulanger/loot_table/blocks/pine_t
 7e74dccd0c2b0087fe2b412798aa3eb202b0643b data/boulanger/loot_table/blocks/scale.json
 4581344b2e365aa7572871d42aaf394b13b62fcd data/boulanger/loot_table/blocks/stripped_pine_log.json
 94995ebfc44e525352d37d93109309ca58c42545 data/boulanger/loot_table/blocks/stripped_pine_wood.json
+9354afa73d58998f18a02d6854d1d30de1c2ca86 data/boulanger/loot_table/blocks/sugar_refinery.json
 419490d35db9b2713c8079cfed1cfaa754988ef0 data/boulanger/loot_table/blocks/tree_tap.json
 df99ab96fc5abf52d36420ecd18d6e98620a7df0 data/boulanger/loot_table/blocks/wheat_bushel_block.json
 a47765e652f67642999e0c0a5e5c9cd4ea973c92 data/boulanger/loot_table/blocks/wild_wheat.json
