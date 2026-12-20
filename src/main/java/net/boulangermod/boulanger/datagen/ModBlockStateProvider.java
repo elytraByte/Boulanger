@@ -13,13 +13,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.SlabType;
-import net.neoforged.neoforge.client.model.generators.BlockStateProvider;
-import net.neoforged.neoforge.client.model.generators.ConfiguredModel;
-import net.neoforged.neoforge.client.model.generators.ModelFile;
-import net.neoforged.neoforge.client.model.generators.MultiPartBlockStateBuilder;
+import net.neoforged.neoforge.client.model.generators.*;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 
 public class ModBlockStateProvider extends BlockStateProvider {
@@ -298,18 +296,13 @@ public class ModBlockStateProvider extends BlockStateProvider {
                 .part().modelFile(arm2).addModel().end();
 
         // Sugar Refinery inventory item model
-        simpleBlockItem(
-                ModBlocks.SUGAR_REFINERY.get(),
-                models()
-                        .withExistingParent(
-                                "sugar_refinery_item",
-                                mcLoc("item/generated")
-                        )
-                        .texture(
-                                "layer0",
-                                modLoc("item/sugar_refinery")
-                        )
-        );
+        itemModels()
+                .withExistingParent(
+                        name(ModBlocks.SUGAR_REFINERY.get()),
+                        mcLoc("item/generated")
+                )
+                .texture("layer0", modLoc("item/sugar_refinery"));
+        itemModels().basicItem(ModBlocks.SUGAR_REFINERY.get().asItem());
 
 //pneumatic ducting deprecated for the time being
 //        // ─── PNEUMATICS ──────────────────────────────────────────────────────

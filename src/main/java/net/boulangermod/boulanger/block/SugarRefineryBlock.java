@@ -19,9 +19,8 @@ public class SugarRefineryBlock extends AbstractProcessingBlock {
             simpleCodec(SugarRefineryBlock::new);
 
     private static final VoxelShape SHAPE = Shapes.or(
-            Block.box(4, 0, 4, 12, 2, 12),
-            Block.box(3, 2, 3, 13, 10, 13),
-            Block.box(5, 10, 5, 11, 13, 11)
+            Block.box(0, 0, 0, 16, 2, 16),
+            Block.box(7, 0, 7, 9, 14, 9)
     ).optimize();
 
     public SugarRefineryBlock(Properties properties) {

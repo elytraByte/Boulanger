@@ -1,4 +1,4 @@
-// 1.21	2026-12-10T15:14:18.457519142	Block States: boulanger
+// 1.21	2026-12-19T15:25:57.42960594	Block States: boulanger
 81256542e670eb5b462e280e84083ed07fc9b8e2 assets/boulanger/blockstates/kaolinite_clay.json
 0d0d1efa14a1c111dd116e13bddcecb40c55b27d assets/boulanger/blockstates/pine_button.json
 b48d1a947d1d7963f809e838493c14d73ff5606b assets/boulanger/blockstates/pine_door.json
@@ -90,5 +90,6 @@ d28a9ccbb2965b72587ce3835afc9191cf8ce7be assets/boulanger/models/item/pine_wood.
 d0ee1f696cd684fbfba5ad39078ef58eb7f1b84b assets/boulanger/models/item/scale.json
 a3019cdc4a39fee84f842c1e8a176d4440e53521 assets/boulanger/models/item/stripped_pine_log.json
 7ebe31e3cb0e60c1a3f3302417b6122373cfc5e7 assets/boulanger/models/item/stripped_pine_wood.json
+2663b52cbb35720f5c0f34ea6119ddc6c2f4cf69 assets/boulanger/models/item/sugar_refinery.json
 6f50c58c49c11c0c7dc7f4c9511974c05d1ac869 assets/boulanger/models/item/wheat_bushel_block.json
 6cba356a9ae8b07397607f4a1ac6bb8a505dcfe5 assets/boulanger/models/item/wild_wheat.json

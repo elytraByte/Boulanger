@@ -48,6 +48,12 @@ public class ModDataComponentTypes {
                     .networkSynchronized(WeightComponent.STREAM_CODEC)
             );
 
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<WeightComponent>> INGREDIENT_UNIT_MILLIGRAMS =
+            register("ingredient_unit_milligrams", builder -> builder
+                    .persistent(WeightComponent.CODEC)
+                    .networkSynchronized(WeightComponent.STREAM_CODEC)
+            );
+
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<FoodAdditiveComponent>> FOOD_ADDITIVE =
             register("food_additive", builder -> builder
                     .persistent(FoodAdditiveComponent.CODEC)

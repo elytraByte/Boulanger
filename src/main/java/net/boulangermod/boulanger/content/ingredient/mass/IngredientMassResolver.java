@@ -33,6 +33,16 @@ public final class IngredientMassResolver {
             return resolveExplicitWeight(stack, explicitWeight);
         }
 
+        // Default unit mass is independent of the stack's remaining mass.
+        WeightComponent unitWeight =
+                stack.get(ModDataComponentTypes.INGREDIENT_UNIT_MILLIGRAMS.get());
+        if (unitWeight != null) {
+            PortionMode mode = IngredientMassRegistry.find(stack.getItem())
+                    .map(IngredientMassRegistry.Entry::portionMode)
+                    .orElse(PortionMode.DISCRETE_UNITS);
+            return resolveUnits(unitWeight.milligrams(), stack.getCount(), mode);
+        }
+
         FlourType flour = stack.get(ModDataComponentTypes.FLOUR_TYPE.get());
         if (flour != null) {
             return resolveUnits(flour.unitMg(), stack.getCount(), PortionMode.DISCRETE_UNITS);
