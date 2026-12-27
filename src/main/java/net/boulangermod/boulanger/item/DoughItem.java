@@ -6,7 +6,6 @@ import net.boulangermod.boulanger.component.value.ProofingStateComponent;
 import net.boulangermod.boulanger.content.ingredient.IngredientTooltipHelper;
 import net.boulangermod.boulanger.content.ingredient.RecipeTooltipHelper;
 import net.boulangermod.boulanger.recipe.DoughProcessRecipe;
-import net.boulangermod.boulanger.recipe.ModRecipeTypes;
 import net.boulangermod.boulanger.recipe.ProcessingStep;
 import net.boulangermod.boulanger.recipe.StepType;
 import net.minecraft.ChatFormatting;
@@ -21,7 +20,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.Level;
 
 import javax.annotation.Nullable;
@@ -165,24 +163,8 @@ public class DoughItem extends Item {
         ResourceLocation processId = stack.get(ModDataComponentTypes.DOUGH_PROCESS_TYPE.get());
         if (state == null || processId == null) return Optional.empty();
 
-        return findProcessRecipe(level, processId).map(recipe -> new ResolvedProcess(state, recipe));
-    }
-
-    private static Optional<DoughProcessRecipe> findProcessRecipe(Level level, ResourceLocation id) {
-        // Preserve the process-type lookup used by the existing punchdown and bar logic.
-        Optional<DoughProcessRecipe> byProcessType = level.getRecipeManager()
-                .getAllRecipesFor(ModRecipeTypes.DOUGH_PROCESS.get()).stream()
-                .map(RecipeHolder::value)
-                .filter(recipe -> recipe.getType().equals(id))
-                .findFirst();
-
-        if (byProcessType.isPresent()) return byProcessType;
-
-        // Also support stacks whose stored identifier is the registered recipe key.
-        return level.getRecipeManager().byKey(id)
-                .map(RecipeHolder::value)
-                .filter(DoughProcessRecipe.class::isInstance)
-                .map(DoughProcessRecipe.class::cast);
+        return Optional.ofNullable(DoughProcessRecipe.resolve(level, processId))
+                .map(recipe -> new ResolvedProcess(state, recipe));
     }
 
     private record ResolvedProcess(ProofingStateComponent state, DoughProcessRecipe recipe) {

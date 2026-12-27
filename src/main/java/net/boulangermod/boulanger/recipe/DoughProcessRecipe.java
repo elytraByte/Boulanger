@@ -13,12 +13,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
+import net.boulangermod.boulanger.util.StreamCodecsCompat;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 
 import javax.annotation.Nullable;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -36,34 +36,25 @@ public final class DoughProcessRecipe implements Recipe<DoughProcessInput> {
     public Map<PortionKind, PanServing> serving() { return serving; }
 
     // ---------------------------------------------------------------------
-    // ID Lookup Model (Index)
+    // ID lookup — use the current level's recipe manager, never a static cache.
     // ---------------------------------------------------------------------
-    private static volatile Map<ResourceLocation, DoughProcessRecipe> INDEX = Map.of();
+    /** Legacy lifecycle hook; no index is maintained anymore. */
+    @Deprecated
+    public static void rebuildIndex(RecipeManager manager) {}
 
-    /** Rebuild the id -> recipe map from the current RecipeManager (call on reload). */
-    public static void rebuildIndex(RecipeManager manager) {
-        Map<ResourceLocation, DoughProcessRecipe> out = new HashMap<>();
-        for (RecipeHolder<DoughProcessRecipe> h : manager.getAllRecipesFor(ModRecipeTypes.DOUGH_PROCESS.get())) {
-            out.put(h.id(), h.value());
-        }
-        INDEX = Map.copyOf(out);
-    }
+    /** Legacy lifecycle hook; no index is maintained anymore. */
+    @Deprecated
+    public static void clearIndex() {}
 
-    /** Clears the index (optional; useful on server stop). */
-    public static void clearIndex() {
-        INDEX = Map.of();
-    }
-
-    /** Resolve a process recipe by its datapack id (the recipe file path id). */
+    /** Resolve a process recipe by the registered datapack recipe ID. */
     public static @Nullable DoughProcessRecipe resolve(Level level, @Nullable ResourceLocation processId) {
         if (level == null || processId == null) return null;
 
-        DoughProcessRecipe r = INDEX.get(processId);
-        if (r != null) return r;
-
-        // Lazy rebuild fallback (covers initial access and datapack reloads if you forgot to call rebuildIndex)
-        rebuildIndex(level.getRecipeManager());
-        return INDEX.get(processId);
+        return level.getRecipeManager().byKey(processId)
+                .map(RecipeHolder::value)
+                .filter(DoughProcessRecipe.class::isInstance)
+                .map(DoughProcessRecipe.class::cast)
+                .orElse(null);
     }
 
     /** Resolve from an input that stores DOUGH_PROCESS_TYPE on the dough stack. */
@@ -75,39 +66,10 @@ public final class DoughProcessRecipe implements Recipe<DoughProcessInput> {
     // Stream / JSON Codecs (no "id" field)
     // ---------------------------------------------------------------------
     private static final StreamCodec<RegistryFriendlyByteBuf, List<ProcessingStep>> STEP_LIST_STREAM_CODEC =
-            StreamCodec.of(
-                    (buf, list) -> {
-                        buf.writeVarInt(list.size());
-                        for (ProcessingStep s : list) ProcessingStep.STREAM_CODEC.encode(buf, s);
-                    },
-                    buf -> {
-                        int n = buf.readVarInt();
-                        var out = new java.util.ArrayList<ProcessingStep>(n);
-                        for (int i = 0; i < n; i++) out.add(ProcessingStep.STREAM_CODEC.decode(buf));
-                        return out;
-                    }
-            );
+            StreamCodecsCompat.list(ProcessingStep.STREAM_CODEC);
 
     private static final StreamCodec<RegistryFriendlyByteBuf, Map<PortionKind, PanServing>> SERVING_MAP_STREAM_CODEC =
-            StreamCodec.of(
-                    (buf, map) -> {
-                        buf.writeVarInt(map.size());
-                        for (var e : map.entrySet()) {
-                            PortionKind.STREAM_CODEC.encode(buf, e.getKey());
-                            PanServing.STREAM_CODEC.encode(buf, e.getValue());
-                        }
-                    },
-                    buf -> {
-                        int n = buf.readVarInt();
-                        var out = new HashMap<PortionKind, PanServing>(n);
-                        for (int i = 0; i < n; i++) {
-                            var k = PortionKind.STREAM_CODEC.decode(buf);
-                            var v = PanServing.STREAM_CODEC.decode(buf);
-                            out.put(k, v);
-                        }
-                        return out;
-                    }
-            );
+            StreamCodecsCompat.map(PortionKind.STREAM_CODEC_RF, PanServing.STREAM_CODEC_RF);
 
     public static final StreamCodec<RegistryFriendlyByteBuf, DoughProcessRecipe> STREAM_CODEC =
             StreamCodec.of(
@@ -145,18 +107,7 @@ public final class DoughProcessRecipe implements Recipe<DoughProcessInput> {
      */
     @Override
     public boolean matches(DoughProcessInput input, Level level) {
-        if (input == null || level == null) return false;
-
-        ResourceLocation wanted = input.getDoughType();
-        if (wanted == null) return false;
-
-        // Ensure the index exists; avoid repeated work after first build.
-        if (INDEX.isEmpty() || !INDEX.containsKey(wanted)) {
-            rebuildIndex(level.getRecipeManager());
-        }
-
-        // Match only the recipe referenced by the dough.
-        return INDEX.get(wanted) == this;
+        return input != null && resolve(level, input.getDoughType()) == this;
     }
 
     @Override
@@ -204,6 +155,11 @@ public final class DoughProcessRecipe implements Recipe<DoughProcessInput> {
     }
 
     public @Nullable PanType getAnyPanType() {
-        return serving.isEmpty() ? null : serving.values().iterator().next().panType();
+        // Stable enum order, rather than the unspecified iteration order of Map.copyOf.
+        for (PortionKind kind : PortionKind.values()) {
+            PanServing entry = serving.get(kind);
+            if (entry != null) return entry.panType();
+        }
+        return null;
     }
 }

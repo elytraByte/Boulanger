@@ -3,6 +3,7 @@ package net.boulangermod.boulanger.content.ingredient;
 import net.boulangermod.boulanger.content.ingredient.mass.IngredientPortioner;
 import net.boulangermod.boulanger.content.ingredient.mass.PortionResult;
 import net.minecraft.world.item.ItemStack;
+import net.boulangermod.boulanger.util.InventoryMergeHelper;
 import net.minecraft.world.item.Items;
 
 import java.util.Objects;
@@ -42,9 +43,11 @@ public final class ScaleTransferService {
                 requestedMilligrams
         );
 
+        // A scale must produce exactly the requested mass. The portioner may
+        // otherwise return a successful partial transfer when stock is insufficient.
         if (!portion.succeeded()
                 || portion.identity() == null
-                || portion.transferredMilligrams() <= 0L) {
+                || portion.transferredMilligrams() != requestedMilligrams) {
             return Optional.empty();
         }
 
@@ -58,7 +61,7 @@ public final class ScaleTransferService {
             return Optional.empty();
         }
 
-        Optional<ItemStack> outputAfter = merge(
+        Optional<ItemStack> outputAfter = InventoryMergeHelper.merge(
                 existingOutput,
                 filledBowl,
                 outputSlotLimit
@@ -68,7 +71,7 @@ public final class ScaleTransferService {
             return Optional.empty();
         }
 
-        Optional<ItemStack> residualAfter = merge(
+        Optional<ItemStack> residualAfter = InventoryMergeHelper.merge(
                 existingResidual,
                 portion.partialRemainder(),
                 residualSlotLimit
@@ -93,53 +96,6 @@ public final class ScaleTransferService {
                         residualAfter.get()
                 )
         );
-    }
-
-    private static Optional<ItemStack> merge(
-            ItemStack existing,
-            ItemStack addition,
-            int slotLimit
-    ) {
-        if (addition.isEmpty()) {
-            return Optional.of(existing.copy());
-        }
-
-        int limit = Math.min(
-                slotLimit,
-                addition.getMaxStackSize()
-        );
-
-        if (existing.isEmpty()) {
-            if (addition.getCount() > limit) {
-                return Optional.empty();
-            }
-
-            return Optional.of(addition.copy());
-        }
-
-        if (!ItemStack.isSameItemSameComponents(
-                existing,
-                addition
-        )) {
-            return Optional.empty();
-        }
-
-        int combinedCount =
-                existing.getCount() + addition.getCount();
-
-        limit = Math.min(
-                limit,
-                existing.getMaxStackSize()
-        );
-
-        if (combinedCount > limit) {
-            return Optional.empty();
-        }
-
-        ItemStack combined = existing.copy();
-        combined.setCount(combinedCount);
-
-        return Optional.of(combined);
     }
 
     public record Result(

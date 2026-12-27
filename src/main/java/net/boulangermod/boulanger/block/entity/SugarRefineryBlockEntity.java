@@ -2,15 +2,16 @@ package net.boulangermod.boulanger.block.entity;
 
 import net.boulangermod.boulanger.block.AbstractProcessingBlock;
 import net.boulangermod.boulanger.item.ModItems;
+import net.boulangermod.boulanger.util.InventoryMergeHelper;
 import net.boulangermod.boulanger.screen.SugarRefineryMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.particles.ParticleTypes;          // NEW
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;             // NEW
-import net.minecraft.sounds.SoundEvents;                   // NEW
-import net.minecraft.sounds.SoundSource;                   // NEW
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -21,6 +22,8 @@ import net.minecraft.world.level.block.entity.AbstractFurnaceBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.extensions.IItemStackExtension;
 import net.neoforged.neoforge.items.ItemStackHandler;
+
+import java.util.Optional;
 
 public class SugarRefineryBlockEntity extends AbstractProcessingBlockEntity
         implements AbstractProcessingBlock.Tickable {
@@ -47,36 +50,27 @@ public class SugarRefineryBlockEntity extends AbstractProcessingBlockEntity
 
     @Override
     public void tick(Level level, BlockPos pos, BlockState state) {
-        if (level.isClientSide) return;
+        if (level.isClientSide()) return;
 
         boolean dirty = false;
-
-        if (burnTime > 0) burnTime--;
-
-        boolean canRefine = canRefineSugarCane();
-
-        if (canRefine && burnTime == 0) {
-            ItemStack fuel = itemHandler.getStackInSlot(FUEL_SLOT);
-            int time = fuelTime(fuel);
-            if (time > 0) {
-                burnTime = burnTimeTotal = time;
-
-                ItemStack remainder = fuel.getCraftingRemainingItem();
-                fuel.shrink(1);
-                if (fuel.isEmpty() && !remainder.isEmpty()) {
-                    itemHandler.setStackInSlot(FUEL_SLOT, remainder.copy());
-                }
-                setChanged();
-            }
+        if (burnTime > 0) {
+            burnTime--;
+            dirty = true;
         }
 
-        if (burnTime > 0 && canRefine) {
+        Optional<RefiningBatch> batch = planRefiningBatch();
+
+        if (batch.isPresent() && burnTime == 0 && tryStartFuel()) {
+            dirty = true;
+        }
+
+        if (burnTime > 0 && batch.isPresent()) {
             cookTime++;
+            dirty = true;
             if (cookTime >= cookTimeTotal) {
                 cookTime = 0;
-                doRefineSugarCane();
-                spawnCraftEffects();   // <— NEW: fire particles + sounds when a batch finishes
-                dirty = true;
+                applyBatch(batch.get());
+                spawnCraftEffects();
             }
         } else if (cookTime > 0) {
             cookTime = Math.max(0, cookTime - 2);
@@ -86,48 +80,68 @@ public class SugarRefineryBlockEntity extends AbstractProcessingBlockEntity
         if (dirty) setChanged();
     }
 
-    private boolean canRefineSugarCane() {
+    @Override
+    protected boolean isItemValid(int slot, ItemStack stack) {
+        return switch (slot) {
+            case FUEL_SLOT -> fuelTime(stack) > 0;
+            case SUGARCANE_SLOT -> stack.is(Items.SUGAR_CANE);
+            default -> false;
+        };
+    }
+
+    private boolean tryStartFuel() {
+        ItemStack fuel = itemHandler.getStackInSlot(FUEL_SLOT);
+        int time = fuelTime(fuel);
+        if (time <= 0) return false;
+
+        ItemStack remaining = fuel.copy();
+        remaining.shrink(1);
+        ItemStack container = fuel.getCraftingRemainingItem();
+
+        // Never discard a fuel container when there is no room for its remainder.
+        Optional<ItemStack> fuelAfter = InventoryMergeHelper.merge(
+                remaining, container, itemHandler.getSlotLimit(FUEL_SLOT));
+        if (fuelAfter.isEmpty()) return false;
+
+        burnTime = burnTimeTotal = time;
+        updateInventoryAtomically(() -> itemHandler.setStackInSlot(FUEL_SLOT, fuelAfter.get()));
+        return true;
+    }
+
+    private Optional<RefiningBatch> planRefiningBatch() {
         ItemStack cane = itemHandler.getStackInSlot(SUGARCANE_SLOT);
-        if (!cane.is(Items.SUGAR_CANE) || cane.getCount() < CANE_PER_BATCH) return false;
+        if (!cane.is(Items.SUGAR_CANE) || cane.getCount() < CANE_PER_BATCH) {
+            return Optional.empty();
+        }
 
-        ItemStack sugar  = itemHandler.getStackInSlot(SUGAR_SLOT);
-        ItemStack molass = itemHandler.getStackInSlot(MOLASSES_SLOT);
-        ItemStack brown  = itemHandler.getStackInSlot(BROWN_SUGAR_SLOT);
+        var sugar = planOutput(SUGAR_SLOT, new ItemStack(Items.SUGAR, SUGAR_PER_BATCH));
+        var molasses = planOutput(MOLASSES_SLOT, new ItemStack(ModItems.MOLASSES.get(), MOLASSES_PER_BATCH));
+        var brown = planOutput(BROWN_SUGAR_SLOT, new ItemStack(ModItems.BROWN_SUGAR.get(), BROWN_SUGAR_PER_BATCH));
+        if (sugar.isEmpty() || molasses.isEmpty() || brown.isEmpty()) return Optional.empty();
 
-        boolean sugarOk = sugar.isEmpty()
-                || (sugar.is(Items.SUGAR) && sugar.getCount() <= sugar.getMaxStackSize() - SUGAR_PER_BATCH);
-        boolean molOk = molass.isEmpty()
-                || (molass.is(ModItems.MOLASSES.get()) && molass.getCount() <= molass.getMaxStackSize() - MOLASSES_PER_BATCH);
-        boolean brownOk = brown.isEmpty()
-                || (brown.is(ModItems.BROWN_SUGAR.get()) && brown.getCount() <= brown.getMaxStackSize() - BROWN_SUGAR_PER_BATCH);
-
-        return sugarOk && molOk && brownOk;
+        ItemStack caneAfter = cane.copy();
+        caneAfter.shrink(CANE_PER_BATCH);
+        return Optional.of(new RefiningBatch(caneAfter, sugar.get(), molasses.get(), brown.get()));
     }
 
-    private void doRefineSugarCane() {
-        // consume input
-        itemHandler.extractItem(SUGARCANE_SLOT, CANE_PER_BATCH, false);
-
-        // +2 sugar
-        ItemStack sugarOut = itemHandler.getStackInSlot(SUGAR_SLOT);
-        if (sugarOut.isEmpty()) sugarOut = new ItemStack(Items.SUGAR, SUGAR_PER_BATCH);
-        else sugarOut.grow(SUGAR_PER_BATCH);
-        itemHandler.setStackInSlot(SUGAR_SLOT, sugarOut);
-
-        // +1 molasses
-        ItemStack molass = itemHandler.getStackInSlot(MOLASSES_SLOT);
-        if (molass.isEmpty()) molass = new ItemStack(ModItems.MOLASSES.get(), MOLASSES_PER_BATCH);
-        else molass.grow(MOLASSES_PER_BATCH);
-        itemHandler.setStackInSlot(MOLASSES_SLOT, molass);
-
-        // +1 brown sugar
-        ItemStack brown = itemHandler.getStackInSlot(BROWN_SUGAR_SLOT);
-        if (brown.isEmpty()) brown = new ItemStack(ModItems.BROWN_SUGAR.get(), BROWN_SUGAR_PER_BATCH);
-        else brown.grow(BROWN_SUGAR_PER_BATCH);
-        itemHandler.setStackInSlot(BROWN_SUGAR_SLOT, brown);
+    private Optional<ItemStack> planOutput(int slot, ItemStack addition) {
+        return InventoryMergeHelper.merge(
+                itemHandler.getStackInSlot(slot), addition, itemHandler.getSlotLimit(slot));
     }
 
-    /** NEW: particle + sound burst when crafting completes */
+    private void applyBatch(RefiningBatch batch) {
+        updateInventoryAtomically(() -> {
+            itemHandler.setStackInSlot(SUGARCANE_SLOT, batch.caneAfter());
+            itemHandler.setStackInSlot(SUGAR_SLOT, batch.sugarAfter());
+            itemHandler.setStackInSlot(MOLASSES_SLOT, batch.molassesAfter());
+            itemHandler.setStackInSlot(BROWN_SUGAR_SLOT, batch.brownSugarAfter());
+        });
+    }
+
+    private record RefiningBatch(ItemStack caneAfter, ItemStack sugarAfter,
+                                 ItemStack molassesAfter, ItemStack brownSugarAfter) {}
+
+    /** Particle and sound burst when a batch completes. */
     private void spawnCraftEffects() {
         if (!(level instanceof ServerLevel sl)) return;
 
@@ -160,11 +174,6 @@ public class SugarRefineryBlockEntity extends AbstractProcessingBlockEntity
     public int getBurnTimeTotal() { return burnTimeTotal; }
     public int getCookTime()      { return cookTime; }
     public int getCookTimeTotal() { return cookTimeTotal; }
-
-    @Override
-    public void drops() {
-        super.drops();
-    }
 
     private static int fuelTime(ItemStack stack) {
         if (stack.isEmpty()) return 0;

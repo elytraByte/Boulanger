@@ -9,7 +9,6 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -49,8 +48,14 @@ public record IngredientProfile(
     }
 
     private static void validateFraction(String name, double v) {
-        if (v < 0.0 || v > 1.0) {
+        if (!Double.isFinite(v) || v < 0.0 || v > 1.0) {
             throw new IllegalArgumentException(name + " must be in [0,1] but was " + v);
+        }
+    }
+
+    private static void validateNonnegative(String name, double value) {
+        if (!Double.isFinite(value) || value < 0.0) {
+            throw new IllegalArgumentException(name + " must be finite and nonnegative: " + value);
         }
     }
 
@@ -68,6 +73,23 @@ public record IngredientProfile(
 
     public double saltEquivalentGrams(double ingredientGrams) {
         return ingredientGrams * saltFraction;
+    }
+
+    // Keep fractional milligram equivalents until the final batch calculation.
+    public double waterEquivalentMilligrams(long milligrams) {
+        return milligrams * waterFraction;
+    }
+
+    public double fatEquivalentMilligrams(long milligrams) {
+        return milligrams * fatFraction;
+    }
+
+    public double sugarEquivalentMilligrams(long milligrams) {
+        return milligrams * sugarFraction;
+    }
+
+    public double saltEquivalentMilligrams(long milligrams) {
+        return milligrams * saltFraction;
     }
 
     // ----------------------------
@@ -94,25 +116,7 @@ public record IngredientProfile(
     // STREAM_CODEC (network sync)
     // ----------------------------
     private static final StreamCodec<RegistryFriendlyByteBuf, List<ResourceLocation>> RL_LIST_CODEC =
-            new StreamCodec<>() {
-                @Override
-                public void encode(RegistryFriendlyByteBuf buf, List<ResourceLocation> value) {
-                    buf.writeVarInt(value.size());
-                    for (ResourceLocation rl : value) {
-                        ResourceLocation.STREAM_CODEC.encode(buf, rl);
-                    }
-                }
-
-                @Override
-                public List<ResourceLocation> decode(RegistryFriendlyByteBuf buf) {
-                    int n = buf.readVarInt();
-                    List<ResourceLocation> out = new ArrayList<>(n);
-                    for (int i = 0; i < n; i++) {
-                        out.add(ResourceLocation.STREAM_CODEC.decode(buf));
-                    }
-                    return out;
-                }
-            };
+            StreamCodecsCompat.list(ResourceLocation.STREAM_CODEC);
 
     public static final StreamCodec<RegistryFriendlyByteBuf, IngredientProfile> STREAM_CODEC =
             StreamCodec.of(
@@ -161,8 +165,10 @@ public record IngredientProfile(
             double glutenStrengthFactor
     ) {
         public FlourSpec {
-            if (proteinPercent < 0.0) throw new IllegalArgumentException("proteinPercent must be >= 0");
-            if (ashPercent < 0.0) throw new IllegalArgumentException("ashPercent must be >= 0");
+            validateFraction("proteinPercent / 100", proteinPercent / 100.0);
+            validateFraction("ashPercent / 100", ashPercent / 100.0);
+            validateNonnegative("absorptionFactor", absorptionFactor);
+            validateNonnegative("glutenStrengthFactor", glutenStrengthFactor);
         }
 
         public static final Codec<FlourSpec> CODEC = RecordCodecBuilder.create(inst -> inst.group(
@@ -193,6 +199,11 @@ public record IngredientProfile(
             double fermentationRate,
             double flavorIntensity
     ) {
+        public YeastSpec {
+            validateNonnegative("fermentationRate", fermentationRate);
+            validateNonnegative("flavorIntensity", flavorIntensity);
+        }
+
         public static final Codec<YeastSpec> CODEC = RecordCodecBuilder.create(inst -> inst.group(
                 Codec.DOUBLE.optionalFieldOf("fermentation_rate", 1.0).forGetter(YeastSpec::fermentationRate),
                 Codec.DOUBLE.optionalFieldOf("flavor", 1.0).forGetter(YeastSpec::flavorIntensity)

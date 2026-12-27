@@ -10,6 +10,7 @@ import net.boulangermod.boulanger.loot.ModLootFunctions;
 //pneumatic ducting deprecated for the time being
 //import net.boulangermod.boulanger.pneumatic.client.PneumaticClientEvents;
 //import net.boulangermod.boulanger.pneumatic.event.PneumaticEvents;
+import net.boulangermod.boulanger.recipe.ModRecipeSerializers;
 import net.boulangermod.boulanger.recipe.ModRecipeTypes;
 import net.boulangermod.boulanger.screen.MilligramScaleScreen;
 import net.boulangermod.boulanger.screen.ModMenuTypes;
@@ -59,6 +60,7 @@ public class Boulanger {
 
         ModTrunkPlacers.register(modEventBus);
 
+        ModRecipeSerializers.register(modEventBus);
         ModRecipeTypes.register(modEventBus);
         ModLootFunctions.register(modEventBus);
 

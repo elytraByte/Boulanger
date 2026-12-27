@@ -15,10 +15,10 @@ import java.util.*;
 
 public record DoughRecipeComponent(
         ResourceLocation recipeId,
-        @Nullable ResourceLocation processId,                        // NEW
+        @Nullable ResourceLocation processId,
         Map<IngredientCategory, Double> targetPercentages,
         List<IngredientInfo> ingredients,
-        int totalMilligrams
+        long totalMilligrams
 ) {
     // round baker % values to 0.001%
     private static final double PCT_SCALE = 1000.0;
@@ -46,7 +46,7 @@ public record DoughRecipeComponent(
             norm.add(new IngredientInfo(
                     canonicalItemId(ing.itemId()),
                     Objects.requireNonNull(ing.category(), "ingredient category"),
-                    Math.max(0, ing.milligrams()),
+                    Math.max(0L, ing.milligrams()),
                     canonicalFlourType(ing.flourType())
             ));
         }
@@ -55,19 +55,19 @@ public record DoughRecipeComponent(
                 Comparator.comparing(IngredientInfo::category)
                         .thenComparing(IngredientInfo::itemId)
                         .thenComparing(i -> flourIdKey(i.flourType()))
-                        .thenComparingInt(IngredientInfo::milligrams)
+                        .thenComparingLong(IngredientInfo::milligrams)
         );
 
         ingredients = List.copyOf(norm);
 
-        if (totalMilligrams < 0) totalMilligrams = 0;
+        if (totalMilligrams < 0L) totalMilligrams = 0L;
     }
 
     /* ── Factories (both orders for convenience) ──────────────────────────── */
     public static DoughRecipeComponent of(ResourceLocation recipeId,
                                           @Nullable ResourceLocation processId,
                                           List<IngredientInfo> ingredients,
-                                          int totalMilligrams,
+                                          long totalMilligrams,
                                           Map<IngredientCategory, Double> targetPercentages) {
         return new DoughRecipeComponent(recipeId, processId, targetPercentages, ingredients, totalMilligrams);
     }
@@ -75,7 +75,7 @@ public record DoughRecipeComponent(
     // Backward-compat factory for old call sites
     public static DoughRecipeComponent of(ResourceLocation recipeId,
                                           List<IngredientInfo> ingredients,
-                                          int totalMilligrams,
+                                          long totalMilligrams,
                                           Map<IngredientCategory, Double> targetPercentages) {
         return new DoughRecipeComponent(recipeId, null, targetPercentages, ingredients, totalMilligrams);
     }
@@ -118,12 +118,25 @@ public record DoughRecipeComponent(
         return (id == null) ? "" : id.trim().toLowerCase(Locale.ROOT);
     }
 
+    private static Map<IngredientCategory, Double> percentagesFromLists(
+            List<IngredientCategory> keys, List<Double> values
+    ) {
+        if (keys.size() != values.size()) {
+            throw new IllegalArgumentException("targetPercentages keys/values size mismatch");
+        }
+        Map<IngredientCategory, Double> result = new EnumMap<>(IngredientCategory.class);
+        for (int i = 0; i < keys.size(); i++) {
+            result.put(keys.get(i), values.get(i));
+        }
+        return result;
+    }
+
     /* ── CODEC ────────────────────────────────────────────────────────────── */
     public static final Codec<DoughRecipeComponent> CODEC = RecordCodecBuilder.create(instance ->
             instance.group(
                     ResourceLocation.CODEC.fieldOf("recipeId").forGetter(DoughRecipeComponent::recipeId),
                     ResourceLocation.CODEC.optionalFieldOf("process")
-                            .forGetter(dc -> Optional.ofNullable(dc.processId)),         // NEW
+                            .forGetter(dc -> Optional.ofNullable(dc.processId)),
 
                     Codec.STRING.listOf().fieldOf("targetPercentagesKeys").forGetter(
                             dc -> dc.targetPercentages().keySet().stream().map(Enum::name).toList()
@@ -133,20 +146,13 @@ public record DoughRecipeComponent(
                     ),
 
                     IngredientInfo.CODEC.listOf().fieldOf("ingredients").forGetter(DoughRecipeComponent::ingredients),
-                    Codec.INT.fieldOf("totalMilligrams").forGetter(DoughRecipeComponent::totalMilligrams)
+                    Codec.LONG.fieldOf("totalMilligrams").forGetter(DoughRecipeComponent::totalMilligrams)
             ).apply(instance, (recipeId, optProcess, keyNames, values, ingredients, totalMilligrams) -> {
-                if (keyNames.size() != values.size()) {
-                    throw new IllegalArgumentException("targetPercentages keys/values size mismatch");
-                }
-
-                Map<IngredientCategory, Double> percentages = new EnumMap<>(IngredientCategory.class);
-                for (int i = 0; i < keyNames.size(); i++) {
-                    String raw = keyNames.get(i);
-                    IngredientCategory cat = IngredientCategory.valueOf(raw.trim().toUpperCase(Locale.ROOT));
-                    percentages.put(cat, values.get(i));
-                }
-
-                return new DoughRecipeComponent(recipeId, optProcess.orElse(null), percentages, ingredients, totalMilligrams);
+                List<IngredientCategory> keys = keyNames.stream()
+                        .map(raw -> IngredientCategory.valueOf(raw.trim().toUpperCase(Locale.ROOT)))
+                        .toList();
+                return new DoughRecipeComponent(recipeId, optProcess.orElse(null),
+                        percentagesFromLists(keys, values), ingredients, totalMilligrams);
             })
     );
 
@@ -156,7 +162,7 @@ public record DoughRecipeComponent(
                 @Override public void encode(RegistryFriendlyByteBuf buf, DoughRecipeComponent dr) {
                     ResourceLocation.STREAM_CODEC.encode(buf, dr.recipeId());
 
-                    // NEW: optional process id
+                    // Optional process recipe ID
                     buf.writeBoolean(dr.processId() != null);
                     if (dr.processId() != null) {
                         ResourceLocation.STREAM_CODEC.encode(buf, dr.processId());
@@ -168,90 +174,61 @@ public record DoughRecipeComponent(
                     INGREDIENT_CATEGORY_LIST_CODEC.encode(buf, keyList);
                     DOUBLE_LIST_STREAM_CODEC.encode(buf, valueList);
                     INGREDIENT_INFO_LIST.encode(buf, dr.ingredients());
-                    INT_STREAM_CODEC.encode(buf, dr.totalMilligrams());
+                    StreamCodecsCompat.LONG.encode(buf, dr.totalMilligrams());
                 }
 
                 @Override public DoughRecipeComponent decode(RegistryFriendlyByteBuf buf) {
                     ResourceLocation id = ResourceLocation.STREAM_CODEC.decode(buf);
 
-                    // NEW: optional process id
+                    // Optional process recipe ID
                     ResourceLocation proc = buf.readBoolean() ? ResourceLocation.STREAM_CODEC.decode(buf) : null;
 
                     List<IngredientCategory> keys = INGREDIENT_CATEGORY_LIST_CODEC.decode(buf);
                     List<Double> vals = DOUBLE_LIST_STREAM_CODEC.decode(buf);
-                    if (keys.size() != vals.size()) {
-                        throw new IllegalStateException("targetPercentages keys/values size mismatch");
-                    }
-
-                    Map<IngredientCategory, Double> targets = new EnumMap<>(IngredientCategory.class);
-                    for (int i = 0; i < keys.size(); i++) targets.put(keys.get(i), vals.get(i));
+                    Map<IngredientCategory, Double> targets = percentagesFromLists(keys, vals);
 
                     List<IngredientInfo> ings = INGREDIENT_INFO_LIST.decode(buf);
-                    int total = INT_STREAM_CODEC.decode(buf);
+                    long total = StreamCodecsCompat.LONG.decode(buf);
 
                     return new DoughRecipeComponent(id, proc, targets, ings, total);
                 }
             };
 
-    /* ── StreamCodec helpers (unchanged) ──────────────────────────────────── */
+    /* ── StreamCodec helpers (collection sizes remain int) ──────────────────────────────────── */
     public static final StreamCodec<RegistryFriendlyByteBuf, Integer> INT_STREAM_CODEC =
-            new StreamCodec<>() {
-                @Override public void encode(RegistryFriendlyByteBuf buf, Integer v) {
-                    net.minecraft.network.codec.ByteBufCodecs.INT.encode(buf, v);
-                }
-                @Override public Integer decode(RegistryFriendlyByteBuf buf) {
-                    return net.minecraft.network.codec.ByteBufCodecs.INT.decode(buf);
-                }
-            };
+            StreamCodecsCompat.INT;
 
     public static final StreamCodec<RegistryFriendlyByteBuf, Double> DOUBLE_STREAM_CODEC =
-            new StreamCodec<>() {
-                @Override public void encode(RegistryFriendlyByteBuf buf, Double v) {
-                    net.minecraft.network.codec.ByteBufCodecs.DOUBLE.encode(buf, v);
-                }
-                @Override public Double decode(RegistryFriendlyByteBuf buf) {
-                    return net.minecraft.network.codec.ByteBufCodecs.DOUBLE.decode(buf);
-                }
-            };
+            StreamCodecsCompat.DOUBLE;
 
     public static final StreamCodec<RegistryFriendlyByteBuf, List<Double>> DOUBLE_LIST_STREAM_CODEC =
-            new StreamCodec<>() {
-                @Override public void encode(RegistryFriendlyByteBuf buf, List<Double> list) {
-                    INT_STREAM_CODEC.encode(buf, list.size());
-                    for (Double d : list) DOUBLE_STREAM_CODEC.encode(buf, d);
-                }
-                @Override public List<Double> decode(RegistryFriendlyByteBuf buf) {
-                    int size = INT_STREAM_CODEC.decode(buf);
-                    List<Double> out = new ArrayList<>(size);
-                    for (int i = 0; i < size; i++) out.add(DOUBLE_STREAM_CODEC.decode(buf));
-                    return out;
-                }
-            };
+            fixedIntList(DOUBLE_STREAM_CODEC);
 
     public static final StreamCodec<RegistryFriendlyByteBuf, String> STRING_STREAM_CODEC =
-            new StreamCodec<>() {
-                @Override public void encode(RegistryFriendlyByteBuf buf, String v) {
-                    StreamCodecsCompat.STRING.encode(buf, v);
-                }
-                @Override public String decode(RegistryFriendlyByteBuf buf) {
-                    return StreamCodecsCompat.STRING.decode(buf);
-                }
-            };
+            StreamCodecsCompat.STRING;
 
     public static final StreamCodec<RegistryFriendlyByteBuf, List<IngredientCategory>> INGREDIENT_CATEGORY_LIST_CODEC =
             IngredientCategory.listOf();
 
     public static final StreamCodec<RegistryFriendlyByteBuf, List<IngredientInfo>> INGREDIENT_INFO_LIST =
-            new StreamCodec<>() {
-                @Override public void encode(RegistryFriendlyByteBuf buf, List<IngredientInfo> list) {
+            fixedIntList(IngredientInfo.STREAM_CODEC);
+
+    // Preserve the existing 32-bit length prefix. StreamCodecsCompat.list uses varints.
+    private static <T> StreamCodec<RegistryFriendlyByteBuf, List<T>> fixedIntList(
+            StreamCodec<RegistryFriendlyByteBuf, T> elementCodec
+    ) {
+        return StreamCodec.of(
+                (buf, list) -> {
                     INT_STREAM_CODEC.encode(buf, list.size());
-                    for (IngredientInfo info : list) IngredientInfo.STREAM_CODEC.encode(buf, info);
-                }
-                @Override public List<IngredientInfo> decode(RegistryFriendlyByteBuf buf) {
+                    for (T element : list) elementCodec.encode(buf, element);
+                },
+                buf -> {
                     int size = INT_STREAM_CODEC.decode(buf);
-                    List<IngredientInfo> out = new ArrayList<>(size);
-                    for (int i = 0; i < size; i++) out.add(IngredientInfo.STREAM_CODEC.decode(buf));
+                    if (size < 0) throw new IllegalArgumentException("Negative list size");
+                    List<T> out = new ArrayList<>(Math.min(size, 1024));
+                    for (int i = 0; i < size; i++) out.add(elementCodec.decode(buf));
                     return out;
                 }
-            };
+        );
+    }
 }

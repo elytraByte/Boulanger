@@ -12,8 +12,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.state.BlockState;
 
-import java.util.Optional;
-
 public class ScaleBlockEntity
         extends AbstractProcessingBlockEntity {
 
@@ -22,12 +20,14 @@ public class ScaleBlockEntity
     public static final int SLOT_OUTPUT = 2;
     public static final int SLOT_RESIDUAL = 3;
 
+    public static final int SLOT_COUNT = 4;
+
     public ScaleBlockEntity(BlockPos pos, BlockState state) {
         super(
                 ModBlockEntities.SCALE_BLOCK.get(),
                 pos,
                 state,
-                4
+                SLOT_COUNT
         );
     }
 
@@ -50,7 +50,7 @@ public class ScaleBlockEntity
         return measureMilligrams(requestedMilligrams);
     }
 
-    private boolean measureMilligrams(
+    public boolean measureMilligrams(
             long requestedMilligrams
     ) {
         if (level == null
@@ -73,32 +73,17 @@ public class ScaleBlockEntity
             return false;
         }
 
-        ScaleTransferService.Result result =
-                proposed.get();
-
-        updateInventoryAtomically(() -> {
-            itemHandler.setStackInSlot(
-                    SLOT_SOURCE,
-                    result.sourceAfter()
-            );
-
-            itemHandler.setStackInSlot(
-                    SLOT_BOWL,
-                    result.bowlsAfter()
-            );
-
-            itemHandler.setStackInSlot(
-                    SLOT_OUTPUT,
-                    result.outputAfter()
-            );
-
-            itemHandler.setStackInSlot(
-                    SLOT_RESIDUAL,
-                    result.residualAfter()
-            );
-        });
-
+        applyMeasurement(proposed.get());
         return true;
+    }
+
+    private void applyMeasurement(ScaleTransferService.Result result) {
+        updateInventoryAtomically(() -> {
+            itemHandler.setStackInSlot(SLOT_SOURCE, result.sourceAfter());
+            itemHandler.setStackInSlot(SLOT_BOWL, result.bowlsAfter());
+            itemHandler.setStackInSlot(SLOT_OUTPUT, result.outputAfter());
+            itemHandler.setStackInSlot(SLOT_RESIDUAL, result.residualAfter());
+        });
     }
 
     @Override

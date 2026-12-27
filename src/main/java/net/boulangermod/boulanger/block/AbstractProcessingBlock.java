@@ -1,6 +1,7 @@
 package net.boulangermod.boulanger.block;
 
 import com.mojang.serialization.MapCodec;
+import net.boulangermod.boulanger.block.entity.AbstractProcessingBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
@@ -32,7 +33,7 @@ public abstract class AbstractProcessingBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 
     private final @Nullable BiFunction<BlockPos, BlockState,
-                ? extends BlockEntity> blockEntityFactory;
+            ? extends BlockEntity> blockEntityFactory;
 
     /**
      * Constructor for subclasses that implement newBlockEntity().
@@ -150,9 +151,11 @@ public abstract class AbstractProcessingBlock extends BaseEntityBlock {
     // ——— common menu + drops + server ticking ———
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (state.getBlock() != newState.getBlock()) {
+        if (!level.isClientSide() && state.getBlock() != newState.getBlock()) {
             BlockEntity be = level.getBlockEntity(pos);
-            if (be instanceof Tickable tickable) {
+            if (be instanceof AbstractProcessingBlockEntity processing) {
+                processing.drops();
+            } else if (be instanceof Tickable tickable) {
                 tickable.drops();
             }
         }

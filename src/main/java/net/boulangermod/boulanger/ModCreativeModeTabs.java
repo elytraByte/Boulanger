@@ -54,6 +54,8 @@ public class ModCreativeModeTabs {
                         pOutput.accept(ModBlocks.PINE_PRESSURE_PLATE);
                         pOutput.accept(ModBlocks.PINE_BUTTON);
                         pOutput.accept(ModBlocks.SCALE);
+                        pOutput.accept(ModBlocks.TREE_TAP);
+                        pOutput.accept(ModBlocks.SUGAR_REFINERY);
 
 //pneumatic ducting deprecated for the time being
 //                        pOutput.accept(ModBlocks.PNEUMATIC_DUCT);
@@ -136,7 +138,7 @@ public class ModCreativeModeTabs {
         ItemStack stack = new ItemStack(ModBlocks.PINE_LOG.get());
 
         stack.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(1));
-        stack.set(DataComponents.CUSTOM_NAME, Component.literal("Resin Pine Log"));
+        stack.set(DataComponents.ITEM_NAME, Component.translatable("block.boulanger.resinous_pine_log"));
 
         int maxResin = PineResinLogBlock.RESIN_REMAINING.getPossibleValues().stream()
                 .mapToInt(Integer::intValue)

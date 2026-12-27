@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/brewing_stand",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "base": "minecraft:block/polished_deepslate",
+    "particle": "minecraft:block/polished_deepslate",
+    "stand": "boulanger:block/sugar_refinery"
+  }
+}

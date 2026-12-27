@@ -4,8 +4,6 @@ import net.boulangermod.boulanger.component.ModDataComponentTypes;
 import net.boulangermod.boulanger.component.value.BakeryAdditiveComponent;
 import net.boulangermod.boulanger.component.value.FoodAdditiveComponent;
 import net.boulangermod.boulanger.component.value.IngredientItemComponent;
-import net.boulangermod.boulanger.content.additive.BakeryAdditiveType;
-import net.boulangermod.boulanger.content.additive.FoodAdditiveType;
 import net.boulangermod.boulanger.content.flour.FlourType;
 import net.boulangermod.boulanger.content.ingredient.profile.IngredientProfiles;
 import net.minecraft.world.item.Item;
@@ -44,35 +42,8 @@ public record IngredientIdentity(
         BakeryAdditiveComponent bakeryAdditive =
                 stack.get(ModDataComponentTypes.BAKERY_ADDITIVE.get());
 
-        IngredientItemComponent sourceComponent =
-                stack.get(ModDataComponentTypes.INGREDIENT_TYPE.get());
-
-        Item sourceItem = sourceComponent != null
-                ? sourceComponent.item()
-                : stack.getItem();
-
-        IngredientCategory category =
-                stack.get(ModDataComponentTypes.INGREDIENT_CATEGORY.get());
-
-        if (category == null && flour != null) {
-            category = IngredientCategory.FLOUR;
-        }
-
-        if (category == null && foodAdditive != null) {
-            category = FoodAdditiveType.byId(foodAdditive.id())
-                    .map(FoodAdditiveType::category)
-                    .orElse(null);
-        }
-
-        if (category == null && bakeryAdditive != null) {
-            category = BakeryAdditiveType.byId(bakeryAdditive.id())
-                    .map(BakeryAdditiveType::category)
-                    .orElse(null);
-        }
-
-        if (category == null) {
-            category = IngredientProfiles.profileOf(stack).category();
-        }
+        Item sourceItem = IngredientProfiles.sourceItemOf(stack);
+        IngredientCategory category = IngredientProfiles.categoryOf(stack);
 
         return new IngredientIdentity(
                 sourceItem,

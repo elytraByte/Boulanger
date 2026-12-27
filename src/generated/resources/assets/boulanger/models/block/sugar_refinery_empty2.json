@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/brewing_stand_empty2",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "boulanger:block/sugar_refinery",
+    "stand": "boulanger:block/sugar_refinery"
+  }
+}

@@ -13,7 +13,7 @@ import java.util.Optional;
 
 /**
  * Per-ingredient snapshot used inside DoughRecipeComponent.
- * Source of truth: integer milligrams.
+ * Source of truth: long (64-bit integer) milligrams.
  *
  * JSON/NBT:
  * - Writes "milligrams"
@@ -22,20 +22,20 @@ import java.util.Optional;
 public record IngredientInfo(
         String itemId,                 // registry id of the ingredient item (namespaced, e.g. "boulanger:flour")
         IngredientCategory category,    // FLOUR, WATER, ADDITIVE, etc.
-        int milligrams,                // weight in mg (int)
+        long milligrams,               // weight in mg (long)
         @Nullable FlourType flourType   // only used for FLOUR category
 ) {
 
     // --- Factories ---------------------------------------------------------------
 
     /** Legacy helper: grams -> mg. */
-    public static IngredientInfo ofGrams(String itemId, IngredientCategory category, int grams) {
-        return new IngredientInfo(itemId, category, Math.max(0, grams) * 1000, null);
+    public static IngredientInfo ofGrams(String itemId, IngredientCategory category, long grams) {
+        return new IngredientInfo(itemId, category, Math.multiplyExact(Math.max(0L, grams), 1_000L), null);
     }
 
     /** Preferred helper: mg. */
-    public static IngredientInfo ofMg(String itemId, IngredientCategory category, int milligrams) {
-        return new IngredientInfo(itemId, category, Math.max(0, milligrams), null);
+    public static IngredientInfo ofMg(String itemId, IngredientCategory category, long milligrams) {
+        return new IngredientInfo(itemId, category, Math.max(0L, milligrams), null);
     }
 
     public IngredientInfo withFlourType(@Nullable FlourType ft) {
@@ -48,14 +48,15 @@ public record IngredientInfo(
             Codec.STRING.fieldOf("itemId").forGetter(IngredientInfo::itemId),
             IngredientCategory.CODEC.fieldOf("category").forGetter(IngredientInfo::category),
 
-            // Write mg; accept legacy grams if present
-            Codec.INT.optionalFieldOf("milligrams").forGetter(i -> Optional.of(i.milligrams())),
+            // Write long mg; accept legacy integer grams if present and widen before multiplication.
+            Codec.LONG.optionalFieldOf("milligrams").forGetter(i -> Optional.of(i.milligrams())),
             Codec.INT.optionalFieldOf("grams").forGetter(i -> Optional.empty()),
 
             FlourType.CODEC.optionalFieldOf("flourType").forGetter(i -> Optional.ofNullable(i.flourType()))
     ).apply(inst, (itemId, category, mgOpt, gramsOpt, flourOpt) -> {
-        int mg = mgOpt.orElseGet(() -> gramsOpt.map(g -> Math.max(0, g) * 1000).orElse(0));
-        return new IngredientInfo(itemId, category, Math.max(0, mg), flourOpt.orElse(null));
+        long mg = mgOpt.orElseGet(() ->
+                gramsOpt.map(g -> Math.max(0L, g.longValue()) * 1_000L).orElse(0L));
+        return new IngredientInfo(itemId, category, Math.max(0L, mg), flourOpt.orElse(null));
     }));
 
     // --- STREAM_CODEC (network) -------------------------------------------------
@@ -66,7 +67,7 @@ public record IngredientInfo(
                 public void encode(RegistryFriendlyByteBuf buf, IngredientInfo v) {
                     StreamCodecsCompat.STRING.encode(buf, v.itemId());
                     IngredientCategory.STREAM_CODEC.encode(buf, v.category());
-                    StreamCodecsCompat.VAR_INT.encode(buf, v.milligrams());
+                    StreamCodecsCompat.LONG.encode(buf, v.milligrams());
 
                     // Optional flour type (encode directly; no enum lookup/coupling)
                     buf.writeBoolean(v.flourType() != null);
@@ -79,10 +80,10 @@ public record IngredientInfo(
                 public IngredientInfo decode(RegistryFriendlyByteBuf buf) {
                     String itemId = StreamCodecsCompat.STRING.decode(buf);
                     IngredientCategory cat = IngredientCategory.STREAM_CODEC.decode(buf);
-                    int mg = StreamCodecsCompat.VAR_INT.decode(buf);
+                    long mg = StreamCodecsCompat.LONG.decode(buf);
 
                     FlourType ft = buf.readBoolean() ? FlourType.STREAM_CODEC.decode(buf) : null;
-                    return new IngredientInfo(itemId, cat, Math.max(0, mg), ft);
+                    return new IngredientInfo(itemId, cat, Math.max(0L, mg), ft);
                 }
             };
 }
