@@ -1,5 +1,6 @@
 package net.boulangermod.boulanger.content.ingredient;
 
+import net.boulangermod.boulanger.content.ingredient.mass.IngredientMassResolver;
 import net.boulangermod.boulanger.content.ingredient.mass.IngredientPortioner;
 import net.boulangermod.boulanger.content.ingredient.mass.PortionResult;
 import net.minecraft.world.item.ItemStack;
@@ -38,23 +39,31 @@ public final class ScaleTransferService {
             return Optional.empty();
         }
 
-        PortionResult portion = IngredientPortioner.plan(
-                source,
-                requestedMilligrams
-        );
+        // Drain one full water bucket, then discard any water beyond the requested dose.
+        // Let the portioner return the empty bucket through the normal residual slot.
+        long consumedMilligrams = requestedMilligrams;
+        if (source.is(Items.WATER_BUCKET)) {
+            var water = IngredientMassResolver.resolve(source);
+            if (water.isEmpty() || requestedMilligrams > water.get().unitMilligrams()) {
+                return Optional.empty();
+            }
+            consumedMilligrams = water.get().unitMilligrams();
+        }
+
+        PortionResult portion = IngredientPortioner.plan(source, consumedMilligrams);
 
         // A scale must produce exactly the requested mass. The portioner may
         // otherwise return a successful partial transfer when stock is insufficient.
         if (!portion.succeeded()
                 || portion.identity() == null
-                || portion.transferredMilligrams() != requestedMilligrams) {
+                || portion.transferredMilligrams() != consumedMilligrams) {
             return Optional.empty();
         }
 
         ItemStack filledBowl =
                 WeightedContainerFactory.createFilledBowl(
                         portion.identity(),
-                        portion.transferredMilligrams()
+                        requestedMilligrams
                 );
 
         if (filledBowl.isEmpty()) {

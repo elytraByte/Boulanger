@@ -4,6 +4,8 @@ import net.boulangermod.boulanger.Boulanger;
 import net.boulangermod.boulanger.block.ModBlocks;
 import net.boulangermod.boulanger.component.ModDataComponentTypes;
 import net.boulangermod.boulanger.component.value.WeightComponent;
+import net.boulangermod.boulanger.component.value.PanTypeComponent;
+import net.boulangermod.boulanger.content.pan.PanType;
 import net.boulangermod.boulanger.content.WheatVariety;
 import net.boulangermod.boulanger.content.additive.BakeryAdditiveType;
 import net.boulangermod.boulanger.content.additive.FoodAdditiveType;
@@ -37,6 +39,15 @@ public class ModItems {
     public static final DeferredItem<Item> FLOUR_ITEM = ITEMS.register("flour",
             () -> new FlourItem(new Item.Properties()));
 
+
+    public static final DeferredItem<Item> LOAF_PAN = ITEMS.register("loaf_pan",
+            () -> new Item(new Item.Properties().stacksTo(1)
+                    .component(ModDataComponentTypes.PAN_TYPE.get(), PanTypeComponent.of(PanType.LOAF))));
+
+    public static final DeferredItem<BatchItem> DOUGH = ITEMS.register("dough",
+            () -> new BatchItem(new Item.Properties()));
+    public static final DeferredItem<BatchItem> LOAF = ITEMS.register("loaf",
+            () -> new BatchItem(new Item.Properties().food(net.minecraft.world.food.Foods.BREAD)));
 
     public static final DeferredItem<Item> FILLED_BOWL =
             ITEMS.register("filled_bowl", () -> new FilledBowlItem(new Item.Properties().stacksTo(1)));

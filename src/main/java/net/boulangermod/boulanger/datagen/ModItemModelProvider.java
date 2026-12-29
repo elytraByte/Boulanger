@@ -25,7 +25,8 @@ public class  ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.SPLIT_PINE_LOGS.get());
         basicItem(ModItems.KAOLINITE_CLAY_BALL.get());
         basicItem(ModItems.BRICK_MOLD.get());
-        basicItem(ModItems.FILLED_BOWL.get());
+        withExistingParent("filled_bowl", mcLoc("item/generated"))
+                .texture("layer0", modLoc("item/filled_bowl/filled_bowl"));
         basicItem(ModItems.MILLIGRAM_SCALE.get());
         folderItem(ModItems.KOSHER_SALT.getId(), "item/salt");
         folderItem(ModItems.MOLASSES.getId(), "item/sugar");

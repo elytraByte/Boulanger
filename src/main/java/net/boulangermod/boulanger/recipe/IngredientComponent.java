@@ -17,9 +17,16 @@ public record IngredientComponent(
         IngredientCategory category,
         double targetPercent,
         List<IngredientItemComponent> allowedItems,   // specific ids (your existing mechanism)
-        List<ResourceLocation> allowedTags            // item tags (new)
+        List<ResourceLocation> allowedTags,
+        List<ResourceLocation> allowedVariants
 ) {
+    public IngredientComponent(IngredientCategory category, double targetPercent,
+                               List<IngredientItemComponent> items, List<ResourceLocation> tags) {
+        this(category, targetPercent, items, tags, List.of());
+    }
+
     public IngredientComponent {
+        allowedVariants = List.copyOf(allowedVariants);
         if (allowedItems == null) allowedItems = List.of();
         if (allowedTags == null) allowedTags = List.of();
         allowedItems = List.copyOf(allowedItems);
@@ -44,7 +51,9 @@ public record IngredientComponent(
             // New: allow matching via item tags
             ResourceLocation.CODEC.listOf()
                     .optionalFieldOf("allowed_tags", List.of())
-                    .forGetter(IngredientComponent::allowedTags)
+                    .forGetter(IngredientComponent::allowedTags),
+            ResourceLocation.CODEC.listOf().optionalFieldOf("allowed_variants", List.of())
+                    .forGetter(IngredientComponent::allowedVariants)
 
     ).apply(inst, IngredientComponent::new));
 
@@ -63,6 +72,7 @@ public record IngredientComponent(
                     StreamCodecsCompat.DOUBLE, IngredientComponent::targetPercent,
                     StreamCodecsCompat.list(IngredientItemComponent.STREAM_CODEC), IngredientComponent::allowedItems,
                     StreamCodecsCompat.list(StreamCodecsCompat.RESOURCE_LOCATION), IngredientComponent::allowedTags,
+                    StreamCodecsCompat.list(StreamCodecsCompat.RESOURCE_LOCATION), IngredientComponent::allowedVariants,
                     IngredientComponent::new
             );
 }

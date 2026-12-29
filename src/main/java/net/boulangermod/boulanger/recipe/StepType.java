@@ -15,6 +15,7 @@ public enum StepType {
     PUNCHDOWN("punchdown"),
     SHAPE("shape"),
     DIVIDE("divide"),
+    PAN("pan"),
     FINAL_PROOF("final_proof"),
     BAKE("bake");
 

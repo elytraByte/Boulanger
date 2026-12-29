@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "boulanger:block/mixer",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "boulanger:block/mixer",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "boulanger:block/mixer",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "boulanger:block/mixer",
+      "y": 270
+    }
+  }
+}

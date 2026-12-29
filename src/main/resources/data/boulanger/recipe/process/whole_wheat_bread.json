@@ -1,0 +1,31 @@
+{
+  "type": "boulanger:dough_process",
+  "steps": [
+    {
+      "type": "proof",
+      "minutes": 45,
+      "temperature_c": 26
+    },
+    {
+      "type": "pan",
+      "minutes": 0
+    },
+    {
+      "type": "final_proof",
+      "minutes": 40,
+      "temperature_c": 30
+    },
+    {
+      "type": "bake",
+      "minutes": 35,
+      "temperature_c": 190
+    }
+  ],
+  "serving": {
+    "loaf": {
+      "serving_weight_g": 875,
+      "pan_type": "boulanger:loaf",
+      "per_pan_capacity": 1
+    }
+  }
+}

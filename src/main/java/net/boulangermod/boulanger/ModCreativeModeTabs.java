@@ -54,6 +54,8 @@ public class ModCreativeModeTabs {
                         pOutput.accept(ModBlocks.PINE_PRESSURE_PLATE);
                         pOutput.accept(ModBlocks.PINE_BUTTON);
                         pOutput.accept(ModBlocks.SCALE);
+                        pOutput.accept(ModBlocks.MIXER);
+                        pOutput.accept(ModItems.LOAF_PAN);
                         pOutput.accept(ModBlocks.TREE_TAP);
                         pOutput.accept(ModBlocks.SUGAR_REFINERY);
 

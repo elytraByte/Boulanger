@@ -25,6 +25,10 @@ public class ModBlockEntities {
             BLOCK_ENTITIES.register("sugar_refinery_be", () ->  BlockEntityType.Builder.of(
                     SugarRefineryBlockEntity::new, ModBlocks.SUGAR_REFINERY.get()).build(null));
 
+    public static final Supplier<BlockEntityType<MixerBlockEntity>> MIXER =
+            BLOCK_ENTITIES.register("mixer", () -> BlockEntityType.Builder.of(
+                    MixerBlockEntity::new, ModBlocks.MIXER.get()).build(null));
+
     public static final Supplier<BlockEntityType<ScaleBlockEntity>> SCALE_BLOCK =
             BLOCK_ENTITIES.register(
                     "scale_be",

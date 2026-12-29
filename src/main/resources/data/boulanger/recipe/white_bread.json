@@ -1,0 +1,48 @@
+{
+  "type": "boulanger:ratio",
+  "process": "boulanger:process/white_bread",
+  "tolerance": 0.02,
+  "components": [
+    {
+      "category": "flour",
+      "target_percent": 100,
+      "allowed_variants": [
+        "boulanger:bread_flour"
+      ]
+    },
+    {
+      "category": "water",
+      "target_percent": 64,
+      "allowed_items": [
+        {
+          "item": "minecraft:water_bucket"
+        }
+      ]
+    },
+    {
+      "category": "salt",
+      "target_percent": 2,
+      "allowed_items": [
+        {
+          "item": "boulanger:kosher_salt"
+        }
+      ]
+    },
+    {
+      "category": "yeast",
+      "target_percent": 1,
+      "allowed_items": [
+        {
+          "item": "boulanger:saf_red_yeast"
+        }
+      ]
+    }
+  ],
+  "result": {
+    "id": "boulanger:dough",
+    "count": 1,
+    "components": {
+      "boulanger:bread_type": "white_bread"
+    }
+  }
+}

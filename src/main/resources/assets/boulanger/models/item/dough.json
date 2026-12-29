@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "boulanger:item/batch/dough",
+    "layer1": "boulanger:item/batch/dough_detail"
+  }
+}

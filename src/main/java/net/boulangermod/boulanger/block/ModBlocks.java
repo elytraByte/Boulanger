@@ -130,6 +130,9 @@ public class ModBlocks {
             registerBlock("tree_tap",
                     () -> new TreeTapBlock(Block.Properties.of().strength(1f).noOcclusion()));
 
+    public static final DeferredBlock<MixerBlock> MIXER = registerBlock("mixer",
+            () -> new MixerBlock(BlockBehaviour.Properties.of().strength(2.5F).noOcclusion().sound(SoundType.METAL)));
+
     public static final DeferredBlock<ScaleBlock> SCALE =
             registerBlock(
                     "scale",

@@ -11,7 +11,13 @@ import javax.annotation.Nullable;
  * Immutable recipe input for dough-processing recipes.
  * Construct a fresh instance per lookup to avoid shared mutable state.
  */
-public record DoughProcessInput(ItemStack dough, ItemStack pan) implements RecipeInput {
+public record DoughProcessInput(ItemStack dough, ItemStack pan, @Nullable StepType action,
+                                int elapsedTicks) implements RecipeInput {
+
+    /** The two-stack form is for lookup only. Machines supply their action and elapsed ticks. */
+    public DoughProcessInput(ItemStack dough, ItemStack pan) {
+        this(dough, pan, null, 0);
+    }
 
     public DoughProcessInput {
         // Normalize null/empty stacks to EMPTY to preserve old behavior
@@ -36,10 +42,10 @@ public record DoughProcessInput(ItemStack dough, ItemStack pan) implements Recip
 
     /** ID-based linkage: reads the process recipe id stored on the dough stack. */
     public @Nullable ResourceLocation getDoughType() {
-        if (!dough.isEmpty() && dough.has(ModDataComponentTypes.DOUGH_PROCESS_TYPE.get())) {
-            return dough.get(ModDataComponentTypes.DOUGH_PROCESS_TYPE.get());
-        }
-        return null;
+        var explicit = dough.get(ModDataComponentTypes.DOUGH_PROCESS_TYPE.get());
+        var batch = dough.get(ModDataComponentTypes.DOUGH_RECIPE.get());
+        if (batch == null || batch.processId() == null) return explicit;
+        return explicit == null || explicit.equals(batch.processId()) ? batch.processId() : null;
     }
 
     /** Back-compat helper for existing call sites that used getPanStack(). */
