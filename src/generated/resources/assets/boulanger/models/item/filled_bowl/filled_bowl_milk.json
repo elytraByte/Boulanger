@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "boulanger:item/filled_bowl/filled_bowl_milk",
+    "layer1": "boulanger:item/filled_bowl/filled_bowl_milk_fill"
+  }
+}

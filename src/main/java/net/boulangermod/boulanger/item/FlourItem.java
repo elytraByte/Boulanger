@@ -27,21 +27,6 @@ public class FlourItem extends Item {
             return;
         }
 
-        String idPath = pathOnly(type.id());
-        String prettyName = IngredientTooltipHelper.prettyId(idPath);
-        String label;
-        if (prettyName.endsWith(" Flour")) {
-            label = "Flour Type: ";
-            prettyName = prettyName.substring(0, prettyName.length() - 6);
-        } else {
-            label = "Type: ";
-        }
-
-        tooltip.add(
-                Component.literal(label + prettyName)
-                        .withStyle(ChatFormatting.GRAY)
-        );
-
         IngredientTooltipHelper.appendFlourProperties(tooltip, type);
 
         IngredientTooltipHelper.appendWeightTooltip(stack, tooltip, type.unitMg());

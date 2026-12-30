@@ -1,6 +1,10 @@
 {
   "tooltip.boulanger.hold_shift": "Hold %s for ingredients",
   "tooltip.boulanger.ingredients": "Ingredients (baker's percentages)",
+  "item.boulanger.filled_bowl": "Filled Bowl",
+  "item.boulanger.filled_bowl.of": "Bowl of %s",
+  "item.boulanger.filled_bowl.milk": "Milk",
+  "item.boulanger.filled_bowl.honey": "Honey",
   "item.boulanger.loaf_pan": "Loaf Pan",
   "block.boulanger.mixer": "Mixer",
   "item.boulanger.dough": "Dough",

@@ -2,5 +2,61 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "boulanger:item/filled_bowl/filled_bowl"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "boulanger:fill": 0.0625
+      },
+      "model": "boulanger:item/filled_bowl/filled_bowl_small"
+    },
+    {
+      "predicate": {
+        "boulanger:fill": 0.125
+      },
+      "model": "boulanger:item/filled_bowl/filled_bowl_medium"
+    },
+    {
+      "predicate": {
+        "boulanger:fill": 0.1875
+      },
+      "model": "boulanger:item/filled_bowl/filled_bowl_large"
+    },
+    {
+      "predicate": {
+        "boulanger:fill": 0.25
+      },
+      "model": "boulanger:item/filled_bowl/filled_bowl_fat_small"
+    },
+    {
+      "predicate": {
+        "boulanger:fill": 0.3125
+      },
+      "model": "boulanger:item/filled_bowl/filled_bowl_fat_medium"
+    },
+    {
+      "predicate": {
+        "boulanger:fill": 0.375
+      },
+      "model": "boulanger:item/filled_bowl/filled_bowl_fat_large"
+    },
+    {
+      "predicate": {
+        "boulanger:fill": 0.4375
+      },
+      "model": "boulanger:item/filled_bowl/filled_bowl_water"
+    },
+    {
+      "predicate": {
+        "boulanger:fill": 0.625
+      },
+      "model": "boulanger:item/filled_bowl/filled_bowl_milk"
+    },
+    {
+      "predicate": {
+        "boulanger:fill": 0.8125
+      },
+      "model": "boulanger:item/filled_bowl/filled_bowl_oil"
+    }
+  ]
 }

@@ -4,6 +4,7 @@ import net.boulangermod.boulanger.Boulanger;
 import net.boulangermod.boulanger.content.bread.BreadType;
 import net.boulangermod.boulanger.content.flour.FiftyPoundBagType;
 import net.boulangermod.boulanger.content.flour.FlourItemType;
+import net.boulangermod.boulanger.content.ingredient.BowlFill;
 import net.boulangermod.boulanger.item.ModItems;
 import net.minecraft.data.PackOutput;
 import net.minecraft.resources.ResourceLocation;
@@ -25,8 +26,7 @@ public class  ModItemModelProvider extends ItemModelProvider {
         basicItem(ModItems.SPLIT_PINE_LOGS.get());
         basicItem(ModItems.KAOLINITE_CLAY_BALL.get());
         basicItem(ModItems.BRICK_MOLD.get());
-        withExistingParent("filled_bowl", mcLoc("item/generated"))
-                .texture("layer0", modLoc("item/filled_bowl/filled_bowl"));
+        filledBowlModels();
         basicItem(ModItems.MILLIGRAM_SCALE.get());
         folderItem(ModItems.KOSHER_SALT.getId(), "item/salt");
         folderItem(ModItems.MOLASSES.getId(), "item/sugar");
@@ -112,6 +112,20 @@ public class  ModItemModelProvider extends ItemModelProvider {
     private static String pathOnly(String maybeNamespacedId) {
         ResourceLocation rl = ResourceLocation.tryParse(maybeNamespacedId);
         return rl != null ? rl.getPath() : maybeNamespacedId;
+    }
+
+    private void filledBowlModels() {
+        var base = withExistingParent("filled_bowl", mcLoc("item/generated"))
+                .texture("layer0", modLoc("item/filled_bowl/filled_bowl"));
+        for (BowlFill fill : BowlFill.values()) {
+            for (int i = 0; i < fill.variants(); i++) {
+                String path = "item/filled_bowl/" + fill.sprite(i);
+                var model = withExistingParent(path, mcLoc("item/generated"))
+                        .texture("layer0", modLoc(path));
+                if (fill.tintable()) model.texture("layer1", modLoc(path + "_fill"));
+                base.override().predicate(modLoc("fill"), fill.threshold(i)).model(model).end();
+            }
+        }
     }
 
     private ItemModelBuilder folderItem(ResourceLocation itemId, String textureDirectory) {

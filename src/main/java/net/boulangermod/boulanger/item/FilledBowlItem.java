@@ -23,6 +23,13 @@ public final class FilledBowlItem extends Item {
     }
 
     @Override
+    public Component getName(ItemStack stack) {
+        Component ingredient = resolveIngredientName(stack);
+        return ingredient == null ? super.getName(stack)
+                : Component.translatable("item.boulanger.filled_bowl.of", ingredient);
+    }
+
+    @Override
     public void appendHoverText(
             ItemStack stack,
             TooltipContext context,
@@ -35,14 +42,6 @@ public final class FilledBowlItem extends Item {
                 tooltip,
                 tooltipFlag
         );
-
-        Component ingredientName = resolveIngredientName(stack);
-        if (ingredientName != null) {
-            tooltip.add(
-                    ingredientName.copy()
-                            .withStyle(ChatFormatting.YELLOW)
-            );
-        }
 
         WeightComponent weight =
                 stack.get(
@@ -63,61 +62,25 @@ public final class FilledBowlItem extends Item {
         }
     }
 
-    /**
-     * Resolves the specific ingredient represented by this bowl.
-     *
-     * Priority:
-     * 1. Flour type, because the source item would otherwise only say "Flour".
-     * 2. Original source item.
-     * 3. Food additive identity.
-     * 4. Bakery additive identity.
-     * 5. General ingredient category.
-     */
-    private static Component resolveIngredientName(
-            ItemStack stack
-    ) {
-        FlourType flourType =
-                stack.get(
-                        ModDataComponentTypes.FLOUR_TYPE.get()
-                );
+    private static Component resolveIngredientName(ItemStack stack) {
+        IngredientItemComponent source = stack.get(ModDataComponentTypes.INGREDIENT_TYPE.get());
+        Item item = source == null ? Items.AIR : source.item();
+        if (item == Items.WATER_BUCKET) return Component.translatable("block.minecraft.water");
+        if (item == Items.MILK_BUCKET) return Component.translatable("item.boulanger.filled_bowl.milk");
+        if (item == Items.HONEY_BOTTLE) return Component.translatable("item.boulanger.filled_bowl.honey");
 
-        if (flourType != null) {
-            return Component.literal(
-                    beautifyId(flourType.id())
-            );
-        }
+        // A single source item can represent several different ingredients.
+        FlourType flour = stack.get(ModDataComponentTypes.FLOUR_TYPE.get());
+        if (flour != null) return variantName("flour", flour.id());
 
-        IngredientItemComponent ingredientItem =
-                stack.get(
-                        ModDataComponentTypes.INGREDIENT_TYPE.get()
-                );
+        FoodAdditiveComponent food = stack.get(ModDataComponentTypes.FOOD_ADDITIVE.get());
+        if (food != null) return variantName("food_additive", food.id());
 
-        if (ingredientItem != null
-                && ingredientItem.item() != Items.AIR) {
-            return new ItemStack(ingredientItem.item())
-                    .getHoverName();
-        }
+        BakeryAdditiveComponent bakery = stack.get(ModDataComponentTypes.BAKERY_ADDITIVE.get());
+        if (bakery != null) return variantName("bakery_additive", bakery.id());
 
-        FoodAdditiveComponent foodAdditive =
-                stack.get(
-                        ModDataComponentTypes.FOOD_ADDITIVE.get()
-                );
-
-        if (foodAdditive != null) {
-            return Component.literal(
-                    beautifyId(foodAdditive.id())
-            );
-        }
-
-        BakeryAdditiveComponent bakeryAdditive =
-                stack.get(
-                        ModDataComponentTypes.BAKERY_ADDITIVE.get()
-                );
-
-        if (bakeryAdditive != null) {
-            return Component.literal(
-                    beautifyId(bakeryAdditive.id())
-            );
+        if (item != null && item != Items.AIR && item != stack.getItem()) {
+            return new ItemStack(item).getHoverName();
         }
 
         IngredientCategory category =
@@ -178,10 +141,8 @@ public final class FilledBowlItem extends Item {
                 + " g";
     }
 
-    private static String beautifyId(String id) {
-        if (id == null || id.isEmpty()) {
-            return "";
-        }
+    private static Component variantName(String group, String id) {
+        if (id == null || id.isBlank()) return null;
 
         String path = id;
         int namespaceSeparator = id.indexOf(':');
@@ -191,10 +152,9 @@ public final class FilledBowlItem extends Item {
             path = id.substring(namespaceSeparator + 1);
         }
 
-        return toTitleCase(
-                path.replace('_', ' ')
-                        .toLowerCase(Locale.ROOT)
-        );
+        path = path.toLowerCase(Locale.ROOT);
+        return Component.translatableWithFallback("item.boulanger." + group + "." + path,
+                toTitleCase(path.replace('_', ' ')));
     }
 
     private static String toTitleCase(String value) {
