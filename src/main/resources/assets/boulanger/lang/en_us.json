@@ -7,6 +7,7 @@
   "item.boulanger.filled_bowl.honey": "Honey",
   "item.boulanger.loaf_pan": "Loaf Pan",
   "block.boulanger.mixer": "Mixer",
+  "block.boulanger.scale": "Scale",
   "item.boulanger.dough": "Dough",
   "item.boulanger.loaf": "Loaf",
   "tooltip.boulanger.step": "Step %s/%s: %s",
